@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: radial-gradient(1200px 600px at 50% -10%, #0f3a22 0%, #0b1a12 55%, #07120c 100%);
+  min-height: 100vh;
+  color: #e8f5ee;
+}
+
+.card {
+  @apply rounded-2xl border border-white/10 bg-white/5 backdrop-blur p-5 shadow-lg;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed;
+}
+.btn-primary {
+  @apply btn bg-emerald-500 text-emerald-950 hover:bg-emerald-400;
+}
+.btn-ghost {
+  @apply btn border border-white/15 text-white/90 hover:bg-white/10;
+}
+.input {
+  @apply w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 outline-none focus:border-emerald-400;
+}
+.label {
+  @apply text-sm font-medium text-white/70 mb-1 block;
+}
+.pill {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+}
