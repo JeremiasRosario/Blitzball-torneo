@@ -9,6 +9,12 @@ export type Role =
 /**
  * Determina qué puede hacer el portador de `token` en un torneo,
  * consultando las tablas secretas con la service_role.
+ *
+ * No mira `tournaments.phase`: admin_token y cada draft_token de capitán
+ * siguen siendo válidos para siempre después del draft. Esto es intencional:
+ * voter_token (el enlace que se compartió para votar) se reusa tal cual como
+ * "enlace público de participación" durante la temporada (chat, fotos, likes)
+ * sin necesitar un token ni una tabla nueva.
  */
 export async function resolveRole(
   svc: SupabaseClient,

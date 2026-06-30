@@ -76,7 +76,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const total = totalPicks(t.num_teams, t.roster_size);
   const next = pickNumber + 1;
   if (next > total) {
-    await svc.from("tournaments").update({ phase: "done", current_pick: next }).eq("id", params.id);
+    await svc.from("tournaments").update({ phase: "season", current_pick: next }).eq("id", params.id);
   } else {
     await svc.from("tournaments").update({ current_pick: next }).eq("id", params.id);
   }

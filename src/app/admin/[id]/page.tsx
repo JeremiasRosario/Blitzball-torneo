@@ -14,7 +14,7 @@ const PHASE_LABEL: Record<string, string> = {
   setup: "Preparación",
   voting: "Votación abierta",
   draft: "Draft en vivo",
-  done: "Finalizado",
+  season: "Temporada en curso",
 };
 
 export default function AdminPage({ params }: { params: { id: string } }) {
@@ -83,6 +83,8 @@ function AdminInner({ params }: { params: { id: string } }) {
     ? `${origin}/vote/${id}?t=${info.voterToken}`
     : "";
   const draftLink = `${origin}/draft/${id}`;
+  const seasonLink = `${origin}/season/${id}`;
+  const isSeason = tournament?.phase === "season";
 
   return (
     <main className="space-y-6">
@@ -207,13 +209,17 @@ function AdminInner({ params }: { params: { id: string } }) {
         </section>
       )}
 
-      {/* ---------- DRAFT / DONE ---------- */}
-      {(tournament.phase === "draft" || tournament.phase === "done") && (
+      {/* ---------- DRAFT / SEASON ---------- */}
+      {(tournament.phase === "draft" || tournament.phase === "season") && (
         <section className="space-y-4">
           <div className="card space-y-3">
-            <h2 className="font-bold">Enlaces de los capitanes</h2>
+            <h2 className="font-bold">
+              Enlaces de los capitanes {isSeason ? "(temporada)" : "(draft)"}
+            </h2>
             <p className="text-white/60 text-sm">
-              Manda a cada capitán SU enlace privado. Con él entran al draft y eligen en su turno.
+              {isSeason
+                ? "El mismo enlace de cada capitán ahora abre directo la temporada: puede anotar sus partidos, editar su roster, etc."
+                : "Manda a cada capitán SU enlace privado. Con él entran al draft y eligen en su turno."}
             </p>
             {info?.teams
               ?.sort((a, b) => a.draft_order - b.draft_order)
@@ -221,7 +227,11 @@ function AdminInner({ params }: { params: { id: string } }) {
                 <CopyField
                   key={t.id}
                   label={`#${t.draft_order} · ${t.name}`}
-                  value={t.draftToken ? `${draftLink}?t=${t.draftToken}` : "—"}
+                  value={
+                    t.draftToken
+                      ? `${isSeason ? seasonLink : draftLink}?t=${t.draftToken}`
+                      : "—"
+                  }
                 />
               ))}
           </div>
@@ -229,18 +239,28 @@ function AdminInner({ params }: { params: { id: string } }) {
           <div className="card space-y-2">
             <h2 className="font-bold">Tablero del draft</h2>
             <p className="text-white/60 text-sm">
-              Enlace público para ver el draft en vivo (sin poder elegir):
+              Enlace público para ver cómo quedó el draft (sin poder elegir):
             </p>
             <CopyField label="" value={draftLink} />
-            <a className="btn-primary mt-2 inline-flex" href={draftLink}>
+            <a className="btn-ghost mt-2 inline-flex" href={draftLink}>
               Abrir tablero →
             </a>
           </div>
 
-          {tournament.phase === "done" && (
-            <p className="text-emerald-300 font-semibold">
-              ✓ Draft finalizado — {picks.length} jugadores repartidos en {teams.length} equipos.
-            </p>
+          {isSeason && (
+            <div className="card space-y-2">
+              <p className="text-emerald-300 font-semibold">
+                ✓ Draft finalizado — {picks.length} jugadores repartidos en {teams.length} equipos.
+              </p>
+              <p className="text-white/60 text-sm">
+                Ahora puedes administrar el calendario, el marcador en vivo, las reglas y los
+                anuncios de la temporada.
+              </p>
+              <CopyField label="Tu enlace de admin de la temporada" value={`${seasonLink}?t=${encodeURIComponent(key)}`} />
+              <a className="btn-primary inline-flex" href={`/season/${id}?t=${encodeURIComponent(key)}`}>
+                Ir a la temporada →
+              </a>
+            </div>
           )}
         </section>
       )}

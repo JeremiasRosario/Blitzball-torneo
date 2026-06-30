@@ -16,8 +16,12 @@ más equilibrados posible.
    se libera un **tier** de overall y cada capitán se lleva exactamente un jugador de ese tier; el
    orden se invierte cada ronda (formato serpiente). Resultado: equipos parejos por diseño.
 5. **Resultado** → el tablero muestra la suma de overall (Σ) de cada equipo para ver el equilibrio.
+6. **Temporada** → al terminar el draft, el torneo entra en fase `season`: calendario de partidos,
+   marcador en vivo por entrada (outs/strikes/bolas, jugada a jugada), tabla de posiciones, stats
+   de jugadores, reglas, anuncios, chat de la liga y galería de fotos/videos.
 
-El acceso es por **enlaces secretos** (admin, votación y uno por capitán). No hay contraseñas.
+El acceso es por **enlaces secretos** (admin, votación y uno por capitán). No hay contraseñas. Los
+mismos enlaces de admin y de cada capitán siguen funcionando durante toda la temporada.
 
 ---
 
@@ -26,7 +30,11 @@ El acceso es por **enlaces secretos** (admin, votación y uno por capitán). No 
 ### 1. Crear el proyecto en Supabase
 1. Entra a https://supabase.com y crea un proyecto (gratis).
 2. Abre **SQL Editor**, pega el contenido de [`supabase/schema.sql`](supabase/schema.sql) y dale **Run**.
-3. Ve a **Project Settings → API** y copia:
+3. Pega también [`supabase/migrations/0002_season.sql`](supabase/migrations/0002_season.sql) y dale
+   **Run** (agrega las tablas de la temporada: partidos, reglas, anuncios, chat, galería — es
+   aditivo, no toca lo que ya creaste en el paso 2). Si tu proyecto ya tenía torneos en fase
+   `done`, este script los pasa automáticamente a `season`.
+4. Ve a **Project Settings → API** y copia:
    - `Project URL`
    - `anon public` key
    - `service_role` key (¡secreta!)
@@ -79,10 +87,15 @@ src/
     admin/[id]/page.tsx       # panel del organizador (fases + enlaces)
     vote/[id]/page.tsx        # votación
     draft/[id]/page.tsx       # tablero del draft en vivo
+    season/[id]/              # temporada: posiciones, calendario, marcador en vivo,
+                               # rosters/stats, reglas, anuncios, chat, galería
     api/                      # route handlers (escrituras validadas)
   lib/
     draft.ts                  # lógica pura del snake draft por tiers
+    season.ts                 # standings + lógica pura del marcador en vivo
     supabase.ts               # clientes (browser anon / server service_role)
-    useTournament.ts          # hook realtime
-supabase/schema.sql           # esquema + RLS + realtime
+    useTournament.ts          # hook realtime (votación/draft)
+    useSeason.ts              # hook realtime (temporada)
+supabase/schema.sql                    # esquema base + RLS + realtime
+supabase/migrations/0002_season.sql    # esquema de la temporada (aditivo)
 ```
