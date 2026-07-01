@@ -1,13 +1,10 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useSeason } from "@/lib/useSeason";
 import { SeasonNav, seasonTabs } from "@/components/SeasonNav";
-import type { Player, PlayerPosition } from "@/lib/types";
-import type { Role } from "@/lib/server-auth";
-
-const POSITIONS: PlayerPosition[] = ["Lanzador", "Bateador", "Receptor", "Defensa", "Utility"];
+import { PLAYER_POSITIONS, type Player } from "@/lib/types";
 
 const STAT_FIELDS: { key: keyof Player; label: string }[] = [
   { key: "at_bats", label: "Turnos" },
@@ -34,15 +31,6 @@ function RostersInner({ params }: { params: { id: string } }) {
   const id = params.id;
   const token = useSearchParams().get("t") ?? "";
   const { tournament, teams, players, loading, error: loadError, refresh } = useSeason(id);
-  const [role, setRole] = useState<Role>({ role: "spectator" });
-
-  useEffect(() => {
-    if (!token) return;
-    fetch(`/api/tournaments/${id}/me?token=${encodeURIComponent(token)}`)
-      .then((r) => r.json())
-      .then((d) => setRole(d))
-      .catch(() => {});
-  }, [id, token]);
 
   if (loading) return <p>Cargando…</p>;
   if (loadError) return <p className="text-red-400">{loadError}</p>;
@@ -58,13 +46,12 @@ function RostersInner({ params }: { params: { id: string } }) {
       <div className="grid gap-4 sm:grid-cols-2">
         {teams.map((team) => {
           const roster = players.filter((p) => p.team_id === team.id);
-          const canEdit = role.role === "admin" || (role.role === "captain" && role.teamId === team.id);
           return (
             <section key={team.id} className="card space-y-2">
               <h2 className="font-bold">{team.name}</h2>
               <ul className="space-y-2">
                 {roster.map((p) => (
-                  <PlayerRow key={p.id} tournamentId={id} token={token} player={p} canEdit={canEdit} onSaved={refresh} />
+                  <PlayerRow key={p.id} tournamentId={id} player={p} onSaved={refresh} />
                 ))}
               </ul>
             </section>
@@ -77,15 +64,11 @@ function RostersInner({ params }: { params: { id: string } }) {
 
 function PlayerRow({
   tournamentId,
-  token,
   player,
-  canEdit,
   onSaved,
 }: {
   tournamentId: string;
-  token: string;
   player: Player;
-  canEdit: boolean;
   onSaved: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -99,7 +82,7 @@ function PlayerRow({
   async function save() {
     setBusy(true);
     try {
-      const body: Record<string, unknown> = { token, number: form.number, position: form.position };
+      const body: Record<string, unknown> = { number: form.number, position: form.position };
       for (const f of STAT_FIELDS) body[f.key as string] = form[f.key as string];
       await fetch(`/api/tournaments/${tournamentId}/players/${player.id}/stats`, {
         method: "PATCH",
@@ -121,13 +104,11 @@ function PlayerRow({
           {player.number && <span className="text-white/40 font-mono">#{player.number}</span>} {player.name}
           {player.position && <span className="text-white/40"> · {player.position}</span>}
         </span>
-        {canEdit && (
-          <button className="btn-ghost !py-1 !px-2 text-xs shrink-0" onClick={() => setOpen((o) => !o)}>
-            {open ? "Cerrar" : "Editar"}
-          </button>
-        )}
+        <button className="btn-ghost !py-1 !px-2 text-xs shrink-0" onClick={() => setOpen((o) => !o)}>
+          {open ? "Cerrar" : "Editar"}
+        </button>
       </div>
-      {open && canEdit && (
+      {open && (
         <div className="space-y-2 border-t border-white/10 pt-2">
           <div className="grid grid-cols-2 gap-2">
             <div>
@@ -138,7 +119,7 @@ function PlayerRow({
               <label className="label">Posición</label>
               <select className="input" value={form.position} onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))}>
                 <option value="">—</option>
-                {POSITIONS.map((p) => (
+                {PLAYER_POSITIONS.map((p) => (
                   <option key={p} value={p}>{p}</option>
                 ))}
               </select>

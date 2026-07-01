@@ -4,7 +4,6 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useSeason } from "@/lib/useSeason";
 import { SeasonNav, seasonTabs } from "@/components/SeasonNav";
-import type { Role } from "@/lib/server-auth";
 
 const ROLE_LABEL: Record<string, string> = { admin: "Administrador", captain: "Capitán", fan: "Fanático" };
 const NAME_KEY = "torneo_chat_name";
@@ -21,7 +20,6 @@ function ChatInner({ params }: { params: { id: string } }) {
   const id = params.id;
   const token = useSearchParams().get("t") ?? "";
   const { tournament, teams, chatMessages, loading, error: loadError, refresh } = useSeason(id);
-  const [role, setRole] = useState<Role>({ role: "spectator" });
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,14 +30,6 @@ function ChatInner({ params }: { params: { id: string } }) {
   }, []);
 
   useEffect(() => {
-    if (!token) return;
-    fetch(`/api/tournaments/${id}/me?token=${encodeURIComponent(token)}`)
-      .then((r) => r.json())
-      .then((d) => setRole(d))
-      .catch(() => {});
-  }, [id, token]);
-
-  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chatMessages]);
 
@@ -47,7 +37,7 @@ function ChatInner({ params }: { params: { id: string } }) {
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !text.trim() || role.role === "spectator") return;
+    if (!name.trim() || !text.trim()) return;
     setBusy(true);
     try {
       localStorage.setItem(NAME_KEY, name.trim());
@@ -90,19 +80,13 @@ function ChatInner({ params }: { params: { id: string } }) {
           ))}
           <div ref={bottomRef} />
         </div>
-        {role.role === "spectator" ? (
-          <p className="text-white/50 text-sm border-t border-white/10 pt-3">
-            Necesitas un enlace de la liga (admin, capitán o votante) para participar en el chat.
-          </p>
-        ) : (
-          <form className="flex flex-col sm:flex-row gap-2 border-t border-white/10 pt-3" onSubmit={send}>
-            <input className="input sm:w-40" placeholder="Tu nombre" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} />
-            <input className="input flex-1" placeholder="Escribe un mensaje…" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} />
-            <button className="btn-primary shrink-0" disabled={busy} type="submit">
-              Enviar
-            </button>
-          </form>
-        )}
+        <form className="flex flex-col sm:flex-row gap-2 border-t border-white/10 pt-3" onSubmit={send}>
+          <input className="input sm:w-40" placeholder="Tu nombre" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} />
+          <input className="input flex-1" placeholder="Escribe un mensaje…" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} />
+          <button className="btn-primary shrink-0" disabled={busy} type="submit">
+            Enviar
+          </button>
+        </form>
       </section>
     </main>
   );

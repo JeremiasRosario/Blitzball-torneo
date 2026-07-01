@@ -7,19 +7,12 @@ export const runtime = "nodejs";
 // Campos que solo el admin puede tocar (quiénes juegan y cuándo).
 const ADMIN_ONLY_FIELDS = ["team1_id", "team2_id", "scheduled_date", "scheduled_time"] as const;
 
-// Campos del marcador en vivo: admin o el capitán de cualquiera de los dos equipos.
-const LIVE_FIELDS = [
-  "team1_score",
-  "team2_score",
-  "status",
-  "innings",
-  "current_inning",
-  "current_half",
-  "outs",
-  "strikes",
-  "balls",
-  "live_summary",
-] as const;
+// Campos administrativos del partido (no de la jugada a jugada): admin o el
+// capitán de cualquiera de los dos equipos. Cerrar un partido con resultado final
+// sin jugar el modo en vivo, o anotar un resumen. El estado de juego en vivo
+// (entradas, outs/bolas/strikes, corredores, bateador/pitcher) SOLO se toca desde
+// /matches/[matchId]/play y /matches/[matchId]/start — nunca desde este endpoint.
+const LIVE_FIELDS = ["team1_score", "team2_score", "status", "live_summary"] as const;
 
 export async function PATCH(
   req: NextRequest,

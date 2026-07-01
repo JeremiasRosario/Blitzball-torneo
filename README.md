@@ -17,11 +17,21 @@ más equilibrados posible.
    orden se invierte cada ronda (formato serpiente). Resultado: equipos parejos por diseño.
 5. **Resultado** → el tablero muestra la suma de overall (Σ) de cada equipo para ver el equilibrio.
 6. **Temporada** → al terminar el draft, el torneo entra en fase `season`: calendario de partidos,
-   marcador en vivo por entrada (outs/strikes/bolas, jugada a jugada), tabla de posiciones, stats
-   de jugadores, reglas, anuncios, chat de la liga y galería de fotos/videos.
+   marcador en vivo por entrada (outs/strikes/bolas, corredores en base, jugada a jugada), tabla de
+   posiciones, reglas, anuncios, chat de la liga y galería de fotos/videos.
+7. **Estadísticas automáticas** → cada partido se juega con una alineación (orden al bate +
+   posición defensiva de cada jugador: Primera/Segunda/Tercera/Pitcher/Home/Left Field/Right
+   Field, con un Pitcher obligatorio por equipo). Las jugadas del marcador en vivo (sencillo,
+   doble, base por bolas, ponche, etc.) le suman stats automáticamente al bateador y al pitcher de
+   turno — nadie las escribe a mano. `/season/[id]/stats` muestra la tabla completa y rankings
+   ("líderes") por categoría para que la liga decida premios de fin de temporada mirando los
+   números.
 
-El acceso es por **enlaces secretos** (admin, votación y uno por capitán). No hay contraseñas. Los
-mismos enlaces de admin y de cada capitán siguen funcionando durante toda la temporada.
+El acceso a votación es por enlace (token aleatorio, uno por torneo). Para administrar o actuar
+como capitán se usan **códigos fijos e iguales en todos los torneos**: `ADMIN` para el organizador,
+y `CAPITAN01`, `CAPITAN02`... según el orden de draft de cada capitán (no hay cuentas ni
+contraseñas reales — cualquiera que sepa el código y la URL del torneo puede usarlo). El chat de la
+liga y la edición de stats/roster están abiertos a cualquiera, sin código.
 
 ---
 
@@ -30,10 +40,11 @@ mismos enlaces de admin y de cada capitán siguen funcionando durante toda la te
 ### 1. Crear el proyecto en Supabase
 1. Entra a https://supabase.com y crea un proyecto (gratis).
 2. Abre **SQL Editor**, pega el contenido de [`supabase/schema.sql`](supabase/schema.sql) y dale **Run**.
-3. Pega también [`supabase/migrations/0002_season.sql`](supabase/migrations/0002_season.sql) y dale
-   **Run** (agrega las tablas de la temporada: partidos, reglas, anuncios, chat, galería — es
-   aditivo, no toca lo que ya creaste en el paso 2). Si tu proyecto ya tenía torneos en fase
-   `done`, este script los pasa automáticamente a `season`.
+3. Pega también, en orden, cada archivo de `supabase/migrations/` y dale **Run** a cada uno
+   (`0002_season.sql` → `0006_apply_player_deltas.sql`) — son aditivas/migratorias, no borran lo
+   que ya creaste en el paso 2. `0005_batter_pitcher_tracking.sql` agrega las 7 posiciones reales
+   de la liga y el seguimiento de bateador/pitcher/corredores; `0006_apply_player_deltas.sql`
+   crea la función de Postgres que aplica las estadísticas de cada jugada.
 4. Ve a **Project Settings → API** y copia:
    - `Project URL`
    - `anon public` key
@@ -76,7 +87,14 @@ Abre http://localhost:3000
   quedan casi idénticos. El capitán con menor overall elige primero, para compensar.
 - **Seguridad:** las claves/tokens viven en tablas sin acceso público (RLS). Toda escritura pasa
   por el servidor (`service_role`) que valida el token y el turno. El navegador solo lee datos
-  públicos y se suscribe a cambios.
+  públicos y se suscribe a cambios. `ADMIN`/`CAPITANXX` son códigos fijos (no aleatorios) por
+  diseño — priorizan que sean fáciles de compartir de palabra sobre que sean imposibles de
+  adivinar; para algo más sensible que un torneo amistoso, esto se debería cambiar por tokens
+  únicos otra vez.
+- **Abierto a propósito:** el chat y la edición de stats/roster no piden ningún código — cualquiera
+  con el enlace puede usarlos. Crear/editar partidos, reglas y anuncios sí siguen requiriendo
+  `ADMIN`; el marcador en vivo y la alineación de un partido requieren `ADMIN` o el `CAPITANXX` de
+  alguno de los dos equipos.
 
 ## Estructura
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase";
 import { resolveRole } from "@/lib/server-auth";
-import { makeToken } from "@/lib/tokens";
+import { captainCode } from "@/lib/tokens";
 import { assignTiers } from "@/lib/draft";
 
 export const runtime = "nodejs";
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   for (let i = 0; i < captainsByOrder.length; i++) {
     const cap = captainsByOrder[i];
     const draftOrder = i + 1;
-    const draftToken = makeToken();
+    const draftToken = captainCode(draftOrder);
 
     const { data: team } = await svc
       .from("teams")

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase";
-import { resolveRole } from "@/lib/server-auth";
 
 export const runtime = "nodejs";
 
@@ -17,19 +16,14 @@ const NUMERIC_FIELDS = [
   "strikeouts_pitched",
 ] as const;
 
-// Edita el número/posición/stats acumuladas de un jugador (solo admin o el capitán de su equipo).
+// Edita el número/posición/stats acumuladas de un jugador. Abierto: no requiere código.
 export async function PATCH(
   req: NextRequest,
   { params }: { params: { id: string; playerId: string } }
 ) {
   const body = await req.json().catch(() => null);
-  const token = body?.token as string | undefined;
 
   const svc = createServiceClient();
-  const role = await resolveRole(svc, params.id, token);
-  if (role.role !== "admin" && role.role !== "captain")
-    return NextResponse.json({ error: "No autorizado" }, { status: 403 });
-
   const { data: player } = await svc
     .from("players")
     .select("id, team_id")
@@ -37,9 +31,6 @@ export async function PATCH(
     .eq("tournament_id", params.id)
     .single();
   if (!player) return NextResponse.json({ error: "Jugador no encontrado" }, { status: 404 });
-
-  if (role.role === "captain" && role.teamId !== player.team_id)
-    return NextResponse.json({ error: "Solo puedes editar jugadores de tu equipo" }, { status: 403 });
 
   const update: Record<string, unknown> = {};
   if (typeof body?.number === "string") update.number = body.number.slice(0, 10);

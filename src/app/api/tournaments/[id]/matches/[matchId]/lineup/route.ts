@@ -44,7 +44,7 @@ export async function POST(
         match_id: params.matchId,
         team_id: teamId,
         player_id: s.playerId,
-        position: s.position || "Utility",
+        position: s.position || "Left Field",
         slot_order: i + 1,
       }))
     );

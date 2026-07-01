@@ -1,7 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createBrowserClient } from "@/lib/supabase";
+import type { Phase } from "@/lib/types";
+
+const PHASE_LABEL: Record<Phase, string> = {
+  setup: "Preparación",
+  voting: "Votación abierta",
+  draft: "Draft en vivo",
+  season: "Temporada en curso",
+};
+
+interface TournamentRow {
+  id: string;
+  name: string;
+  phase: Phase;
+  num_teams: number;
+  roster_size: number;
+  created_at: string;
+}
 
 export default function HomePage() {
   const router = useRouter();
@@ -11,6 +29,20 @@ export default function HomePage() {
   const [playersText, setPlayersText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tournaments, setTournaments] = useState<TournamentRow[]>([]);
+  const [loadingList, setLoadingList] = useState(true);
+
+  useEffect(() => {
+    createBrowserClient()
+      .from("tournaments")
+      .select("id, name, phase, num_teams, roster_size, created_at")
+      .order("created_at", { ascending: false })
+      .limit(50)
+      .then(({ data }) => {
+        setTournaments((data ?? []) as TournamentRow[]);
+        setLoadingList(false);
+      });
+  }, []);
 
   const playerList = playersText
     .split("\n")
@@ -42,6 +74,14 @@ export default function HomePage() {
     }
   }
 
+  // Solo "draft" y "season" tienen tablero público (sin token); setup/voting requieren
+  // el enlace privado que el organizador ya tiene guardado.
+  function publicLink(t: TournamentRow): string | null {
+    if (t.phase === "draft") return `/draft/${t.id}`;
+    if (t.phase === "season") return `/season/${t.id}`;
+    return null;
+  }
+
   return (
     <main className="space-y-8">
       <header className="text-center space-y-2">
@@ -50,7 +90,48 @@ export default function HomePage() {
           Vota a los jugadores, los 4 mejores se vuelven capitanes y arman sus equipos
           con un <strong>draft serpiente por tiers</strong> — equilibrado y en vivo.
         </p>
+        <p className="text-white/40 text-xs">
+          El código de administrador es <code className="text-white/60">ADMIN</code> y el de cada
+          capitán es <code className="text-white/60">CAPITAN01</code>, <code className="text-white/60">CAPITAN02</code>…
+          según su orden de draft — los mismos en todos los torneos.
+        </p>
       </header>
+
+      <div className="card space-y-3">
+        <h2 className="text-xl font-bold">Torneos</h2>
+        {loadingList ? (
+          <p className="text-white/50 text-sm">Cargando…</p>
+        ) : tournaments.length === 0 ? (
+          <p className="text-white/50 text-sm">Todavía no hay torneos creados.</p>
+        ) : (
+          <ul className="space-y-1.5">
+            {tournaments.map((t) => {
+              const href = publicLink(t);
+              return (
+                <li key={t.id} className="flex items-center justify-between gap-2 rounded-lg bg-black/20 px-3 py-2 text-sm">
+                  {href ? (
+                    <a href={href} className="min-w-0 flex-1 truncate hover:underline">
+                      {t.name}
+                    </a>
+                  ) : (
+                    <span className="min-w-0 flex-1 truncate text-white/80">{t.name}</span>
+                  )}
+                  <span className="text-white/40 text-xs shrink-0">
+                    {t.num_teams} eq · {t.roster_size} jug/eq
+                  </span>
+                  <span className="pill bg-emerald-500/15 text-emerald-300 shrink-0">
+                    {PHASE_LABEL[t.phase]}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p className="text-white/40 text-xs">
+          Lista pública (nombre y fase, sin datos privados). Para administrar el tuyo necesitas el
+          enlace de admin que se te dio al crearlo.
+        </p>
+      </div>
 
       <div className="grid gap-4 md:grid-cols-3 text-sm">
         {[

@@ -37,9 +37,27 @@ export interface Player {
   runs_allowed: number;
   innings_pitched: number;
   strikeouts_pitched: number;
+  outs_pitched: number;
 }
 
-export type PlayerPosition = "Lanzador" | "Bateador" | "Receptor" | "Defensa" | "Utility";
+export type PlayerPosition =
+  | "Primera"
+  | "Segunda"
+  | "Tercera"
+  | "Pitcher"
+  | "Home"
+  | "Left Field"
+  | "Right Field";
+
+export const PLAYER_POSITIONS: PlayerPosition[] = [
+  "Primera",
+  "Segunda",
+  "Tercera",
+  "Pitcher",
+  "Home",
+  "Left Field",
+  "Right Field",
+];
 
 export interface Team {
   id: string;
@@ -86,6 +104,14 @@ export interface Match {
   outs: number;
   strikes: number;
   balls: number;
+  on_first: string | null;
+  on_second: string | null;
+  on_third: string | null;
+  team1_batter_idx: number;
+  team2_batter_idx: number;
+  team1_pitcher_id: string | null;
+  team2_pitcher_id: string | null;
+  version: number;
   live_summary: string | null;
   team1_ready: boolean;
   team2_ready: boolean;

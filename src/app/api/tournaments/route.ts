@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase";
-import { makeToken } from "@/lib/tokens";
+import { makeToken, ADMIN_CODE } from "@/lib/tokens";
 
 export const runtime = "nodejs";
 
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     );
 
   const svc = createServiceClient();
-  const adminToken = makeToken();
+  const adminToken = ADMIN_CODE;
   const voterToken = makeToken();
 
   const { data: tournament, error: tErr } = await svc
