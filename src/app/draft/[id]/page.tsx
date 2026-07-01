@@ -111,7 +111,7 @@ function DraftInner({ params }: { params: { id: string } }) {
       </main>
     );
 
-  const done = tournament.phase === "done";
+  const done = tournament.phase === "season";
 
   return (
     <main className="space-y-5">
@@ -249,12 +249,18 @@ function DraftInner({ params }: { params: { id: string } }) {
       </section>
 
       {done && (
-        <div className="card text-center">
+        <div className="card text-center space-y-3">
           <p className="text-emerald-300 font-bold text-lg">¡Equipos listos! ⚾</p>
           <p className="text-white/60 text-sm">
             La columna “Σ” muestra el overall total de cada equipo — mientras más parecidos, más
             equilibrado quedó el torneo.
           </p>
+          <a
+            href={`/season/${id}${token ? `?t=${encodeURIComponent(token)}` : ""}`}
+            className="inline-block pill bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 transition"
+          >
+            Ir a la temporada →
+          </a>
         </div>
       )}
     </main>

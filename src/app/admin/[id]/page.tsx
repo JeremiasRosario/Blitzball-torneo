@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTournament } from "@/lib/useTournament";
 import { CopyField } from "@/components/CopyField";
 
@@ -14,7 +14,7 @@ const PHASE_LABEL: Record<string, string> = {
   setup: "Preparación",
   voting: "Votación abierta",
   draft: "Draft en vivo",
-  done: "Finalizado",
+  season: "Temporada en curso",
 };
 
 export default function AdminPage({ params }: { params: { id: string } }) {
@@ -27,6 +27,7 @@ export default function AdminPage({ params }: { params: { id: string } }) {
 
 function AdminInner({ params }: { params: { id: string } }) {
   const id = params.id;
+  const router = useRouter();
   const key = useSearchParams().get("key") ?? "";
   const { tournament, players, teams, picks, loading } = useTournament(id);
   const [info, setInfo] = useState<AdminInfo | null>(null);
@@ -34,6 +35,7 @@ function AdminInner({ params }: { params: { id: string } }) {
   const [newPlayers, setNewPlayers] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [codeInput, setCodeInput] = useState("");
 
   useEffect(() => setOrigin(window.location.origin), []);
 
@@ -75,7 +77,31 @@ function AdminInner({ params }: { params: { id: string } }) {
   );
 
   if (!key)
-    return <p className="text-red-400">Falta el enlace de administración (?key=...).</p>;
+    return (
+      <main className="card space-y-3 max-w-sm mx-auto">
+        <h1 className="text-xl font-bold">Entrar como administrador</h1>
+        <p className="text-white/60 text-sm">El código de admin es el mismo en todos tus torneos.</p>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!codeInput.trim()) return;
+            router.push(`/admin/${id}?key=${encodeURIComponent(codeInput.trim())}`);
+          }}
+        >
+          <input
+            className="input"
+            placeholder="ADMIN"
+            value={codeInput}
+            onChange={(e) => setCodeInput(e.target.value)}
+            autoFocus
+          />
+          <button className="btn-primary shrink-0" type="submit">
+            Entrar →
+          </button>
+        </form>
+      </main>
+    );
   if (loading) return <p>Cargando…</p>;
   if (!tournament) return <p className="text-red-400">Torneo no encontrado.</p>;
 
@@ -83,6 +109,8 @@ function AdminInner({ params }: { params: { id: string } }) {
     ? `${origin}/vote/${id}?t=${info.voterToken}`
     : "";
   const draftLink = `${origin}/draft/${id}`;
+  const seasonLink = `${origin}/season/${id}`;
+  const isSeason = tournament?.phase === "season";
 
   return (
     <main className="space-y-6">
@@ -99,6 +127,29 @@ function AdminInner({ params }: { params: { id: string } }) {
       </header>
 
       {error && <p className="text-red-400">{error}</p>}
+
+      {/* ---------- COMUNIDAD DE LA LIGA (disponible en cualquier fase) ---------- */}
+      <section className="card space-y-2">
+        <h2 className="font-bold">Reglas, anuncios y chat de la liga</h2>
+        <p className="text-white/60 text-sm">
+          No hace falta esperar a que termine el draft: puedes publicar el reglamento o avisos desde
+          ya. Estos enlaces incluyen tu llave de admin.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <a className="btn-ghost" href={`/season/${id}/rules?t=${encodeURIComponent(key)}`}>
+            Reglas →
+          </a>
+          <a className="btn-ghost" href={`/season/${id}/announcements?t=${encodeURIComponent(key)}`}>
+            Anuncios →
+          </a>
+          <a className="btn-ghost" href={`/season/${id}/chat?t=${encodeURIComponent(key)}`}>
+            Chat →
+          </a>
+          <a className="btn-ghost" href={`/season/${id}/media?t=${encodeURIComponent(key)}`}>
+            Galería →
+          </a>
+        </div>
+      </section>
 
       {/* ---------- SETUP ---------- */}
       {tournament.phase === "setup" && (
@@ -207,40 +258,61 @@ function AdminInner({ params }: { params: { id: string } }) {
         </section>
       )}
 
-      {/* ---------- DRAFT / DONE ---------- */}
-      {(tournament.phase === "draft" || tournament.phase === "done") && (
+      {/* ---------- DRAFT / SEASON ---------- */}
+      {(tournament.phase === "draft" || tournament.phase === "season") && (
         <section className="space-y-4">
           <div className="card space-y-3">
-            <h2 className="font-bold">Enlaces de los capitanes</h2>
+            <h2 className="font-bold">
+              Enlaces de los capitanes {isSeason ? "(temporada)" : "(draft)"}
+            </h2>
             <p className="text-white/60 text-sm">
-              Manda a cada capitán SU enlace privado. Con él entran al draft y eligen en su turno.
+              El código de cada capitán es el mismo en todos los torneos: el equipo #1 en el orden
+              de draft siempre es <code>CAPITAN01</code>, el #2 <code>CAPITAN02</code>, etc. Puedes
+              decírselo de palabra, o mandarles el enlace de abajo que ya lo incluye.
             </p>
             {info?.teams
               ?.sort((a, b) => a.draft_order - b.draft_order)
               .map((t) => (
-                <CopyField
-                  key={t.id}
-                  label={`#${t.draft_order} · ${t.name}`}
-                  value={t.draftToken ? `${draftLink}?t=${t.draftToken}` : "—"}
-                />
+                <div key={t.id} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-white/70 font-medium">#{t.draft_order} · {t.name}</span>
+                    {t.draftToken && (
+                      <span className="pill bg-emerald-500/15 text-emerald-300 font-mono">{t.draftToken}</span>
+                    )}
+                  </div>
+                  <CopyField
+                    label=""
+                    value={t.draftToken ? `${isSeason ? seasonLink : draftLink}?t=${t.draftToken}` : "—"}
+                  />
+                </div>
               ))}
           </div>
 
           <div className="card space-y-2">
             <h2 className="font-bold">Tablero del draft</h2>
             <p className="text-white/60 text-sm">
-              Enlace público para ver el draft en vivo (sin poder elegir):
+              Enlace público para ver cómo quedó el draft (sin poder elegir):
             </p>
             <CopyField label="" value={draftLink} />
-            <a className="btn-primary mt-2 inline-flex" href={draftLink}>
+            <a className="btn-ghost mt-2 inline-flex" href={draftLink}>
               Abrir tablero →
             </a>
           </div>
 
-          {tournament.phase === "done" && (
-            <p className="text-emerald-300 font-semibold">
-              ✓ Draft finalizado — {picks.length} jugadores repartidos en {teams.length} equipos.
-            </p>
+          {isSeason && (
+            <div className="card space-y-2">
+              <p className="text-emerald-300 font-semibold">
+                ✓ Draft finalizado — {picks.length} jugadores repartidos en {teams.length} equipos.
+              </p>
+              <p className="text-white/60 text-sm">
+                Ahora puedes administrar el calendario, el marcador en vivo, las reglas y los
+                anuncios de la temporada.
+              </p>
+              <CopyField label="Tu enlace de admin de la temporada" value={`${seasonLink}?t=${encodeURIComponent(key)}`} />
+              <a className="btn-primary inline-flex" href={`/season/${id}?t=${encodeURIComponent(key)}`}>
+                Ir a la temporada →
+              </a>
+            </div>
           )}
         </section>
       )}
