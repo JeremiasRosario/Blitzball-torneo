@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-display: "Inter", system-ui, sans-serif;
+}
+
+html,
+body {
+  background-color: #05070d;
+  color: #f5f7fa;
+}
+
+@layer utilities {
+  /* Recorte de "safe area" para PWA en iOS (notch / home indicator) */
+  .safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
